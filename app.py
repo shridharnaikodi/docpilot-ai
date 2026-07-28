@@ -1,5 +1,11 @@
 import streamlit as st
 
+from src.extractor import (
+    extract_pdf,
+    extract_docx,
+    extract_txt
+)
+
 st.set_page_config(
     page_title="DocPilot AI",
     page_icon="🤖",
@@ -7,19 +13,49 @@ st.set_page_config(
 )
 
 st.title("🤖 DocPilot AI")
-st.subheader("Intelligent Document Automation Assistant")
+st.subheader("AI Powered Document Automation")
 
-st.markdown("""
-Welcome to DocPilot AI!
+st.sidebar.header("Upload Document")
 
-This application will help you:
+uploaded_file = st.sidebar.file_uploader(
+    "Choose a file",
+    type=["pdf", "docx", "txt"]
+)
 
-- Upload documents
-- Read document contents
-- Generate AI summaries
-- Classify documents
-- Extract important information
-- Draft professional replies
-""")
+if uploaded_file is not None:
 
-st.success("Project setup completed successfully! 🎉")
+    st.success("File Uploaded Successfully!")
+
+    file_name = uploaded_file.name
+
+    st.write("## File Information")
+
+    st.write("File Name:", uploaded_file.name)
+    st.write("File Type:", uploaded_file.type)
+    st.write("File Size:", uploaded_file.size, "bytes")
+
+    if file_name.endswith(".pdf"):
+
+        text = extract_pdf(uploaded_file)
+
+    elif file_name.endswith(".docx"):
+
+        text = extract_docx(uploaded_file)
+
+    else:
+
+        text = extract_txt(uploaded_file)
+
+    st.markdown("---")
+
+    st.subheader("Extracted Text")
+
+    st.text_area(
+        "Document Content",
+        text,
+        height=300
+    )
+
+else:
+
+    st.info("Please upload a document.")
