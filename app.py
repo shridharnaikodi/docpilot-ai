@@ -1,5 +1,6 @@
 import streamlit as st
 
+from src.ai import summarize_document
 from src.extractor import (
     extract_pdf,
     extract_docx,
@@ -49,6 +50,15 @@ if uploaded_file is not None:
     st.markdown("---")
 
     st.subheader("Extracted Text")
+    
+    with st.expander("View Extracted Text"):
+        st.write(text)
+
+    st.subheader("AI Summary")
+
+    summary = summarize_document(text)
+
+    st.write(summary)
 
     st.text_area(
         "Document Content",
