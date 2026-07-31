@@ -1,11 +1,16 @@
 import streamlit as st
 
+# Import your functions
 from src.ai import summarize_document
 from src.extractor import (
     extract_pdf,
     extract_docx,
-    extract_txt
+    extract_txt,
 )
+
+# ---------------------------------------------------
+# PAGE CONFIG
+# ---------------------------------------------------
 
 st.set_page_config(
     page_title="DocPilot AI",
@@ -13,59 +18,119 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🤖 DocPilot AI")
-st.subheader("AI Powered Document Automation")
+# ---------------------------------------------------
+# TITLE
+# ---------------------------------------------------
 
-st.sidebar.header("Upload Document")
+st.title("🤖 DocPilot AI")
+st.subheader("AI-Powered Document Automation Assistant")
+
+st.markdown(
+    """
+Upload a document and let AI summarize it for you.
+"""
+)
+
+# ---------------------------------------------------
+# SIDEBAR
+# ---------------------------------------------------
 
 uploaded_file = st.sidebar.file_uploader(
-    "Choose a file",
+    "📄 Upload Document",
     type=["pdf", "docx", "txt"]
 )
 
+# ---------------------------------------------------
+# MAIN APP
+# ---------------------------------------------------
+
 if uploaded_file is not None:
 
-    st.success("File Uploaded Successfully!")
+    file_name = uploaded_file.name.lower()
 
-    file_name = uploaded_file.name
+    try:
 
-    st.write("## File Information")
+        # -------------------------
+        # Extract Text
+        # -------------------------
 
-    st.write("File Name:", uploaded_file.name)
-    st.write("File Type:", uploaded_file.type)
-    st.write("File Size:", uploaded_file.size, "bytes")
+        if file_name.endswith(".pdf"):
+            text = extract_pdf(uploaded_file)
 
-    if file_name.endswith(".pdf"):
+        elif file_name.endswith(".docx"):
+            text = extract_docx(uploaded_file)
 
-        text = extract_pdf(uploaded_file)
+        elif file_name.endswith(".txt"):
+            text = extract_txt(uploaded_file)
 
-    elif file_name.endswith(".docx"):
+        else:
+            st.error("Unsupported file type.")
+            st.stop()
 
-        text = extract_docx(uploaded_file)
+        # -------------------------
+        # Generate Summary
+        # -------------------------
 
-    else:
+        with st.spinner("🤖 Generating AI Summary..."):
 
-        text = extract_txt(uploaded_file)
+            summary = summarize_document(text)
 
-    st.markdown("---")
+        st.success("✅ Summary Generated Successfully!")
 
-    st.subheader("Extracted Text")
-    
-    with st.expander("View Extracted Text"):
-        st.write(text)
+        # -------------------------
+        # Tabs
+        # -------------------------
 
-    st.subheader("AI Summary")
+        tab1, tab2 = st.tabs(
+            [
+                "📄 Extracted Text",
+                "🤖 AI Summary",
+            ]
+        )
 
-    summary = summarize_document(text)
+        # -------------------------
+        # Extracted Text
+        # -------------------------
 
-    st.write(summary)
+        with tab1:
 
-    st.text_area(
-        "Document Content",
-        text,
-        height=300
-    )
+            st.subheader("Extracted Text")
+
+            st.text_area(
+                "Document Content",
+                value=text,
+                height=450,
+            )
+
+        # -------------------------
+        # Summary
+        # -------------------------
+
+        with tab2:
+
+            st.subheader("AI Summary")
+
+            st.text_area(
+                "Summary",
+                value=summary,
+                height=350,
+            )
+
+            st.download_button(
+                label="📥 Download Summary",
+                data=summary,
+                file_name="summary.txt",
+                mime="text/plain",
+            )
+
+    except Exception as e:
+
+        st.error(f"❌ {e}")
+
+# ---------------------------------------------------
+# FOOTER
+# ---------------------------------------------------
 
 else:
 
-    st.info("Please upload a document.")
+    st.info("👈 Upload a PDF, DOCX, or TXT document to begin.")
